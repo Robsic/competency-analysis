@@ -1,66 +1,57 @@
-"""_summary_
-"""
-from typing import (Tuple, List, Dict)
+"""_summary_."""  # noqa: CPY001
+
 from difflib import SequenceMatcher
+from typing import Dict, List, Tuple, Optional
+
 import numpy as np
 import pandas as pd
 
-
 MAIOR_INDICE = (3, 2)
 
-def create_matrix(index: Tuple) -> Tuple[np.ndarray, int]:
-    """_summary_
+
+def create_matrix(index: Tuple) -> Tuple[np.ndarray, int]:  # noqa: FA100
+    """_summary_.
 
     :param index: _description_
     :return: _description_
     """
-    A = np.zeros(shape=(4,6))
-    B = np.zeros(shape=(index[0]+1,index[1]+1))
+    a = np.zeros(shape=(4, 6))
+    b = np.zeros(shape=(index[0] + 1, index[1] + 1))
     for i in range(4):
         for j in range(6):
-            A[i][j] = i + j + 1
+            a[i][j] = i + j + 1
 
-    for i in range(index[0]+1):
-        for j in range(index[1]+1):
-            B[i][j] = int(A[:i+1, :j+1].sum())
+    for i in range(index[0] + 1):
+        for j in range(index[1] + 1):
+            b[i][j] = int(a[: i + 1, : j + 1].sum())
 
-    return B, int(B[index[0]][index[1]])
+    return b, int(b[index[0]][index[1]])  # noqa: DOC201
 
 
-def salva_maior_indice(acumulado: int, posicao: Tuple[int, int, int]) -> None:
-    """_summary_
+def salva_maior_indice(acumulado: int, posicao: Tuple[int, int, int]) -> None:  # noqa: FA100
+    """_summary_.
 
     :param acumulado: _description_
     :param posicao: _description_
     """
-    with open('src/Data/maiores_blooms.csv', 'a', encoding='utf-8') as f:
+    with open("src/Data/maiores_blooms.csv", "a", encoding="utf-8") as f:
         linha = f"{posicao[2]},{acumulado},{posicao[0]},{posicao[1]}\n"
         f.write(linha)
 
 
 def norm_grade(grade: float) -> float:
-    """_summary_
+    """_summary_.
 
     :param grade: _description_
     :return: _description_
     """
     grade_array = np.random.uniform(6.0, 10.0, 30)
     grade_array = np.append(grade_array, grade)
-    valor_nota = (grade - grade_array.min())/(grade_array.max() - grade_array.min())
-    return valor_nota
-
-    # std = np.std(grade_array, ddof=1)
-    # mean = np.mean(grade_array)
-
-    # z = (grade - mean)/std
-    # z_min = (grade_array.min() - mean)/std
-    # z_max = (grade_array.max() - mean)/std
-
-    # valor_nota = (z - z_min)/(z_max - z_min)
+    return (grade - grade_array.min()) / (grade_array.max() - grade_array.min())  # noqa: DOC201
 
 
-def load_excel_as_dict(file_path: str):
-    """_summary_
+def load_excel_as_dict(file_path: str) -> Dict:  # noqa: FA100
+    """_summary_.
 
     :param file_path: _description_
     :return: _description_
@@ -81,23 +72,22 @@ def load_excel_as_dict(file_path: str):
             sheet_dict[key] = value
         sheets_dict[int(sheet_name)] = sheet_dict
 
-    return sheets_dict
+    return sheets_dict  # noqa: DOC201
 
 
-def get_subject_by_semester(semester: int = None) -> Dict:
-    """
-    # Recupera as matérias por semestre
+def get_subject_by_semester(semester: Optional[int] = None) -> Dict:  # noqa: FA100
+    """Recupera as matérias por semestre.
 
-    Essa função separa as matérias de cada semestre indexadas pelos seus respectivos códigos
+    Essa função separa as matérias de cada semestre indexadas pelos seus respectivos
+    códigos
 
-    ## Parameters:
-        - `semester (int, optional)`: Um semestre específico [1 a 9]. Defaults to None.
+    :param semester: Um semestre específico [1 a 9]. Defaults to None.
 
-    ## Returns:
-        - `dict`: Um dicionário indexado por um inteiro [1 a 9], cujos valores são dicionários indexados por códigos de matérias [ex: ECOI02]
+    :returns: Um dicionário indexado por um inteiro [1 a 9], cujos valores são
+        dicionários indexados por códigos de matérias [ex: ECOI02]
     """
     # Exemplo de uso
-    file_path = r'D:\Faculdade\TCC\Código-OFC\competency-analysis\src\Utils\Mapeamento-Disciplinas.xlsx'
+    file_path = r"D:\Faculdade\TCC\Código-OFC\competency-analysis\src\Utils\Mapeamento-Disciplinas.xlsx"
     sheets_dict = load_excel_as_dict(file_path)
     if semester:
         return sheets_dict[semester]
@@ -106,17 +96,17 @@ def get_subject_by_semester(semester: int = None) -> Dict:
 
 
 def same_name(a: str, b: str) -> bool:
-    """_summary_
+    """_summary_.
 
     :param a: _description_
     :param b: _description_
     :return: _description_
     """
-    return SequenceMatcher(None, a, b).ratio() > 0.88
+    return SequenceMatcher(None, a, b).ratio() > 0.88  # noqa: DOC201, PLR2004
 
 
-def similaridade_por_cosseno(lista1:List, lista2:List):
-    """_summary_
+def similaridade_por_cosseno(lista1: List, lista2: List):  # noqa: ANN201, FA100
+    """_summary_.
 
     :param lista1: _description_
     :param lista2: _description_
@@ -132,13 +122,11 @@ def similaridade_por_cosseno(lista1:List, lista2:List):
     norma_vetor2 = np.linalg.norm(vetor2)
 
     # Calcular a similaridade por cosseno
-    similaridade = produto_escalar / (norma_vetor1 * norma_vetor2)
-
-    return similaridade
+    return produto_escalar / (norma_vetor1 * norma_vetor2)  # noqa: DOC201
 
 
-def distancia_euclidiana(lista1: List, lista2: List):
-    """_summary_
+def distancia_euclidiana(lista1: List, lista2: List) -> float:  # noqa: FA100
+    """_summary_.
 
     :param lista1: _description_
     :param lista2: _description_
@@ -152,93 +140,98 @@ def distancia_euclidiana(lista1: List, lista2: List):
     diferenca = vetor1 - vetor2
 
     # Calcular a distância euclidiana
-    distancia = np.sqrt(np.sum(diferenca ** 2))
-
-    return distancia
+    return np.sqrt(np.sum(diferenca**2))  # noqa: DOC201
 
 
 DISCIPLINES = {
-  "HARDWARE": np.array([
-    "EELI02",
-    "EELI03",
-    "ECOI12",
-    "EELI07",
-    "ECAI26",
-    "EELI10",
-    "EELI11",
-    "ECOI10",
-    "EELI12",
-    "EELI13",
-    "EELI14",
-    "EELI15",
-    "ECAI04",
-    "ECOI21",
-    "ECAI11",
-    "ECAI44",
-    "ECOI18",
-    "ECOI33",
-    "ECAI05",
-    "ECAI07",
-    "ECOI33",
-    "ECAI13",
-    "ECOI07",
-    "ECOI32",
-    "ECOI19",
-  ]),
-  "SOFTWARE": np.array([
-    "ECOI02",
-    "ECOI03",
-    "ECOI04",
-    "ECOI08",
-    "ECOI14",
-    "ECOI30",
-    "ECOI15",
-    "ECOI16",
-    "ECOI11",
-    "ECOI13",
-    "ECOI22",
-    "ECOI25",
-    "ECOI09",
-    "ECOI23",
-    "ECOI24",
-    "ECOI26",
-  ]),
-  "UNCLASSIFIED": np.array([
-    'EAMI30',
-    'ECAI29',
-    'ECO038',
-    'ECOI01',
-    'ECOI20',
-    'ECOI61',
-    'EMBI02',
-    'EMEI02',
-    'EMEI06',
-    'EMEI07',
-    'EMEI08',
-    'EMTI02',
-    'EMTI03',
-    'EPRI02',
-    'EPRI04',
-    'EPRI30',
-    'FISI01',
-    'FISI02',
-    'FISI03',
-    'FISI04',
-    'FISI04',
-    'FISI05',
-    'FISI06',
-    'FISI07',
-    'HUMI01',
-    'HUMI02',
-    'HUMI04',
-    'HUMI06',
-    'MATI01',
-    'MATI02',
-    'MATI03',
-    'MATI03',
-    'MATI04',
-    'MATI05',
-    'MATI06',
-    'MATI07',
-    'MATI08'])
+    "HARDWARE": np.array(
+        [
+            "EELI02",
+            "EELI03",
+            "ECOI12",
+            "EELI07",
+            "ECAI26",
+            "EELI10",
+            "EELI11",
+            "ECOI10",
+            "EELI12",
+            "EELI13",
+            "EELI14",
+            "EELI15",
+            "ECAI04",
+            "ECOI21",
+            "ECAI11",
+            "ECAI44",
+            "ECOI18",
+            "ECOI33",
+            "ECAI05",
+            "ECAI07",
+            "ECOI33",
+            "ECAI13",
+            "ECOI07",
+            "ECOI32",
+            "ECOI19",
+        ]
+    ),
+    "SOFTWARE": np.array(
+        [
+            "ECOI02",
+            "ECOI03",
+            "ECOI04",
+            "ECOI08",
+            "ECOI14",
+            "ECOI30",
+            "ECOI15",
+            "ECOI16",
+            "ECOI11",
+            "ECOI13",
+            "ECOI22",
+            "ECOI25",
+            "ECOI09",
+            "ECOI23",
+            "ECOI24",
+            "ECOI26",
+        ]
+    ),
+    "UNCLASSIFIED": np.array(
+        [
+            "EAMI30",
+            "ECAI29",
+            "ECO038",
+            "ECOI01",
+            "ECOI20",
+            "ECOI61",
+            "EMBI02",
+            "EMEI02",
+            "EMEI06",
+            "EMEI07",
+            "EMEI08",
+            "EMTI02",
+            "EMTI03",
+            "EPRI02",
+            "EPRI04",
+            "EPRI30",
+            "FISI01",
+            "FISI02",
+            "FISI03",
+            "FISI04",
+            "FISI04",
+            "FISI05",
+            "FISI06",
+            "FISI07",
+            "HUMI01",
+            "HUMI02",
+            "HUMI04",
+            "HUMI06",
+            "MATI01",
+            "MATI02",
+            "MATI03",
+            "MATI03",
+            "MATI04",
+            "MATI05",
+            "MATI06",
+            "MATI07",
+            "MATI08",
+        ]
+    ),
 }

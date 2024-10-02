@@ -1,17 +1,17 @@
-# -*- coding: utf-8 -*-
 
-"""
-Contains all the functions used to plot data
+"""Contains all the functions used to plot data.
 
-Todo
+Todo:
 ----
 .. raw:: html
 
     <mark>Refactor this module</mark>
+
 """
 
 import logging as logger
-from typing import List, Union, overload
+from typing import List, Union, overload, Optional
+
 import pandas as pd
 import plotly
 import plotly.express as px
@@ -26,14 +26,11 @@ from plotly.subplots import make_subplots
 
 @overload
 def spider_plot(
-        columns: List[str],
-        names: str,
-        values: List[float],
-        show: bool = False) -> FigureWidget:
-    """
-    Does spider plot.
+    columns: List[str], names: str, values: List[float], show: bool = False
+) -> FigureWidget:
+    """Does spider plot.
 
-    Args
+    Args:
     ----
     `columns`:
         The values for x axis
@@ -42,33 +39,31 @@ def spider_plot(
     `values`:
         The values for y axis
 
-    Keyword Args
+    Keyword Args:
     ------------
     `show`:
         If settled will not show the figure at end
 
-    Returns
+    Returns:
     -------
     FigureWidget
         A figure plotly object (only access by ipykernel)
 
-    Todo
+    Todo:
     ----
     Missing treat exceptions
-    """
-    ...
+
+    """  # noqa: D401
+    pass
 
 
 @overload
-def spider_plot(
-        columns: List[str],
-        names: List[str],
-        values: List[List[float]],
-        show: bool = False) -> FigureWidget:
-    """
-    Does spider plot.
+def spider_plot(  # noqa: D417, D418
+    columns: List[str], names: List[str], values: List[List[float]], show: bool = False,  # noqa: FA100, FBT001, FBT002
+) -> FigureWidget:
+    """Does spider plot.
 
-    Args
+    Args:
     ----
     `columns`:
         The values for x axis
@@ -77,29 +72,31 @@ def spider_plot(
     `values`:
         An array of values 1-D for each element in `names`.
 
-    Keyword Args
+    Keyword Args:
     ------------
     `show`:
         If settled will not show the figure at end
 
-    Returns
+    Returns:
     -------
     FigureWidget
         A figure plotly object (only access by ipykernel)
 
-    Todo
+    Todo:
     ----
     Missing treat exceptions
-    """
+
+    """  # noqa: D401
     ...
 
 
 def spider_plot(
-        columns: List[str],
-        names: Union[str, List[str]],
-        values: Union[List[List[float]], List[float]],
-        show: bool = False,
-        file_name: str = None) -> FigureWidget:
+    columns: List[str],  # noqa: FA100
+    names: Union[str, List[str]],  # noqa: FA100
+    values: Union[List[List[float]], List[float]],  # noqa: FA100
+    show: bool = False,  # noqa: FBT001, FBT002
+    file_name: Optional[str] = None,  # noqa: FA100
+) -> FigureWidget:
     """
     Does spider plot.
 
@@ -133,28 +130,29 @@ def spider_plot(
 
     isGrouped: bool = (type(names) is list) and (type(values[0]) is list)
     if not isGrouped:
-        fig.add_trace(go.Scatterpolar(  # type: ignore
-            r=values,
-            theta=columns,
-            fill='toself',
-            name=names))
+        fig.add_trace(
+            go.Scatterpolar(  # type: ignore
+                r=values, theta=columns, fill="toself", name=names
+            )
+        )
     else:
         # adding traces
         for k, v in zip(names, values):
-            fig.add_trace(go.Scatterpolar(  # type: ignore
-                r=v,
-                theta=columns,
-                fill='toself',
-                name=k))
+            fig.add_trace(
+                go.Scatterpolar(  # type: ignore
+                    r=v, theta=columns, fill="toself", name=k
+                )
+            )
 
-        fig.update_traces(texttemplate='%{text:.2f}')
-        fig.update_layout(barmode='group', uniformtext_minsize=1,
-                          uniformtext_mode='show', width=1000)
+        fig.update_traces(texttemplate="%{text:.2f}")
+        fig.update_layout(
+            barmode="group", uniformtext_minsize=1, uniformtext_mode="show", width=1000
+        )
 
     # show this object
     if show:
         fig.show()
-        
+
     if file_name:
         fig.write_html(file_name)
 
@@ -164,10 +162,7 @@ def spider_plot(
 
 @overload
 def bar_plot(
-    columns: List[str],
-    names: str,
-    values: List[float],
-    show: bool = False
+    columns: List[str], names: str, values: List[float], show: bool = False
 ) -> FigureWidget:
     """
     Does a bar plot.
@@ -191,10 +186,7 @@ def bar_plot(
 
 @overload
 def bar_plot(
-    columns: List[str],
-    names: List[str],
-    values: List[List[float]],
-    show: bool = False
+    columns: List[str], names: List[str], values: List[List[float]], show: bool = False
 ) -> FigureWidget:
     """
     Does a grouped bar plot.
@@ -221,7 +213,8 @@ def bar_plot(
     names: Union[str, List[str]],
     values: Union[List[List[float]], List[float]],
     show: bool = False,
-    file_name: str = None) -> FigureWidget:
+    file_name: str = None,
+) -> FigureWidget:
     """
     Does a grouped bar plot.
 
@@ -244,24 +237,25 @@ def bar_plot(
     isGrouped: bool = (type(names) is list) and (type(values[0]) is list)
 
     if not isGrouped:
-        data.append(go.Bar(name=names, x=columns, y=values,
-                    text=values, textposition='auto'))  # type: ignore
+        data.append(
+            go.Bar(name=names, x=columns, y=values, text=values, textposition="auto")
+        )  # type: ignore
 
     else:
         # appending bar plots
         for k, v in zip(names, values):
-            data.append(go.Bar(name=k, x=columns, y=v, text=v,
-                        textposition='auto'))  # type: ignore
+            data.append(go.Bar(name=k, x=columns, y=v, text=v, textposition="auto"))  # type: ignore
     fig = go.Figure(data)  # type: ignore
 
     # Change the bar mode
     if isGrouped:
-        fig.update_traces(texttemplate='%{text:.2f}', textposition='auto')
-        fig.update_layout(barmode='group', uniformtext_minsize=1,
-                          uniformtext_mode='show', width=1500)
+        fig.update_traces(texttemplate="%{text:.2f}", textposition="auto")
+        fig.update_layout(
+            barmode="group", uniformtext_minsize=1, uniformtext_mode="show", width=1500
+        )
     if show:
         fig.show()
-        
+
     if file_name:
         fig.write_html(file_name)
 
@@ -272,6 +266,7 @@ def bar_plot(
 #                               Others plots
 # -----------------------------------------------------------------------------
 
+
 def parallel_plot(
     df: pd.DataFrame,
     column_color: str,
@@ -280,7 +275,7 @@ def parallel_plot(
     show: bool = True,
     color_scale: List[str] = px.colors.diverging.Tealrose,
     width: int = 1200,
-    height: int = 620
+    height: int = 620,
 ) -> FigureWidget:
     """
     Realize a parallel plot. A parallel plot is a plot similar to line plt.
@@ -315,7 +310,8 @@ def parallel_plot(
     fig: FigureWidget = px.parallel_coordinates(
         _d,
         color=column_color,
-        width=width, height=height,
+        width=width,
+        height=height,
         color_continuous_scale=color_scale,
         color_continuous_midpoint=2,
     )  # type: ignore
@@ -328,10 +324,7 @@ def parallel_plot(
 
 
 def pie_plot(
-    df: pd.DataFrame,
-    col: str,
-    threshold: float = 0.08,
-    show: bool = False
+    df: pd.DataFrame, col: str, threshold: float = 0.08, show: bool = False
 ) -> FigureWidget:
     """
     Generates a pie plot for a given dataframe.
@@ -357,23 +350,20 @@ def pie_plot(
 
     # gerando as anotações
     a = list(_index)
-    a = [a[i:i+10] for i in range(0, len(a), 10)]
+    a = [a[i : i + 10] for i in range(0, len(a), 10)]
     annotation = "Outras: "
     for l in a:
-        annotation += ','.join(l)
-        annotation += '<br>'
+        annotation += ",".join(l)
+        annotation += "<br>"
 
     fig = px.pie(
-        df,
-        names=df.index,
-        values=col,
-        title=f"Distribuição da competência: {col}")
+        df, names=df.index, values=col, title=f"Distribuição da competência: {col}"
+    )
 
     # adicionando o nome das matérias ocultadas
     fig.add_annotation(  # type: ignore
-        x=0, y=-0.27,
-        text=annotation,
-        showarrow=False)
+        x=0, y=-0.27, text=annotation, showarrow=False
+    )
 
     # fig.update_layout(showlegend=True)
     if show:
@@ -397,24 +387,24 @@ def all_competencies(df: pd.DataFrame, show: bool = False) -> FigureWidget:
         The generated plot
     """
     # generate subplots
-    fig: FigureWidget = make_subplots(
-        rows=df.shape[1],
-        cols=1)  # type: ignore
+    fig: FigureWidget = make_subplots(rows=df.shape[1], cols=1)  # type: ignore
 
     # add traces
     for i, competencia in enumerate(df.columns):
         _df = df[competencia]
         fig.add_trace(
             go.Scatter(
-                x=list(map(lambda n: f'Resp#{n+1}', _df.index.tolist())),
+                x=list(map(lambda n: f"Resp#{n+1}", _df.index.tolist())),
                 y=_df.values.tolist(),
                 name=competencia,
-                hovertemplate=f"<b>{competencia}</b><br>" +
-                "<b>X:</b> %{x}<br><b>Valor:</b> %{y}<br><extra></extra>",
+                hovertemplate=f"<b>{competencia}</b><br>"
+                + "<b>X:</b> %{x}<br><b>Valor:</b> %{y}<br><extra></extra>",
                 hoverinfo="y+name",
-                hoverlabel={'namelength': -1}
+                hoverlabel={"namelength": -1},
             ),  # type: ignore
-            row=i+1, col=1)
+            row=i + 1,
+            col=1,
+        )
 
     # update figure
     fig.update_yaxes(title="Valores")  # type: ignore
@@ -425,21 +415,11 @@ def all_competencies(df: pd.DataFrame, show: bool = False) -> FigureWidget:
         legend_title="Competências",
         hoverdistance=100,  # Distance to show hover label of data point
         spikedistance=1000,  # Distance to show spike
-        font=dict(
-            family="Courier New, monospace",
-            size=9,
-            color="RebeccaPurple"),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="center",
-            x=1),
-        hoverlabel=dict(
-            bgcolor="white",
-            font_size=9,
-            font_family="Rockwell"),
-        showlegend=False)
+        font=dict(family="Courier New, monospace", size=9, color="RebeccaPurple"),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=1),
+        hoverlabel=dict(bgcolor="white", font_size=9, font_family="Rockwell"),
+        showlegend=False,
+    )
 
     if show:
         fig.show()
