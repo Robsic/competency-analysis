@@ -96,21 +96,21 @@ def get_subject_by_semester(semester: Optional[int] = None) -> Dict:  # noqa: FA
 
 
 def same_name(a: str, b: str) -> bool:
-    """_summary_.
+    """Verifica se duas strings são similares.
 
-    :param a: _description_
-    :param b: _description_
-    :return: _description_
+    :param a: String 1
+    :param b: String 3
+    :return: True se as strings forem similares, False caso contrário
     """
     return SequenceMatcher(None, a, b).ratio() > 0.88  # noqa: DOC201, PLR2004
 
 
-def similaridade_por_cosseno(lista1: List, lista2: List):  # noqa: ANN201, FA100
-    """_summary_.
+def similaridade_por_cosseno(lista1: List, lista2: List) -> float:  # noqa: FA100
+    """Implementa a similaridade por cossenos entre dois vetores.
 
-    :param lista1: _description_
-    :param lista2: _description_
-    :return: _description_
+    :param lista1: Vetor N dimensional
+    :param lista2: Vetor N dimensional
+    :return: O valor da similaridade por cossenos (entre 0 e 1)
     """
     # Calcular o produto escalar entre os dois vetores
     vetor2 = np.array(lista1)
@@ -126,11 +126,11 @@ def similaridade_por_cosseno(lista1: List, lista2: List):  # noqa: ANN201, FA100
 
 
 def distancia_euclidiana(lista1: List, lista2: List) -> float:  # noqa: FA100
-    """_summary_.
+    """Distância euclidiana entre dois vetores.
 
-    :param lista1: _description_
-    :param lista2: _description_
-    :return: _description_
+    :param lista1: Primeiro vetor
+    :param lista2: Segundo vetor
+    :return: O resultado da distância euclidiana.
     """
     # Converter as listas em arrays do NumPy
     vetor1 = np.array(lista1)

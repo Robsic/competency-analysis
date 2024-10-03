@@ -10,7 +10,7 @@ Todo:
 """
 
 import logging as logger
-from typing import List, Union, overload, Optional
+from typing import List, Optional, Union, overload
 
 import pandas as pd
 import plotly

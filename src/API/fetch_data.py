@@ -28,19 +28,16 @@ def get_jwt_token() -> str:
     raise Exception("Failed to authenticate", response.status_code, response.text)
 
 
-def get_combined_viewset_from_json() -> Dict:
+def get_combined_viewset_from_json() -> Dict:  # noqa: FA100
     """Get data from a saved json.
 
     :return: Collected data from teachers
     """
-    data = {}
     content = Path("src/Data/all_data.json").read_text(encoding="utf-8")
-    data = loads(content)
-
-    return data
+    return loads(content)  # noqa: DOC201
 
 
-def get_combined_viewset(jwt_token: str) -> Dict:
+def get_combined_viewset(jwt_token: str) -> Dict:  # noqa: FA100
     """Recupera um viewset contendo várias informações da base de dados.
 
     :param jwt_token: Token para autenticação JWT
@@ -54,10 +51,11 @@ def get_combined_viewset(jwt_token: str) -> Dict:
     if response.status_code == 200:
         return response.json()
 
-    raise Exception("Failed to fetch data", response.status_code, response.text)
+    msg = "Failed to fetch data"
+    raise Exception(msg, response.status_code, response.text)
 
 
-def get_competences(jwt_token: str) -> Dict:
+def get_competences(jwt_token: str) -> Dict:  # noqa: FA100
     """_summary_.
 
     :param jwt_token: _description_
@@ -71,10 +69,11 @@ def get_competences(jwt_token: str) -> Dict:
     if response.status_code == 200:
         return response.json()
 
-    raise Exception("Failed to fetch data", response.status_code, response.text)
+    msg = "Failed to fetch data"
+    raise Exception(msg, response.status_code, response.text)
 
 
-def get_competences_from_json() -> Dict:
+def get_competences_from_json() -> Dict:  # noqa: FA100
     """_summary_.
 
     :return: _description_
