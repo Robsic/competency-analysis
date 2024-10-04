@@ -10,5 +10,7 @@
 /src/API/__pycache__/
 /src/API/.env
 /Tests/__pycache__/
-/Tests/.pytest_cache/
+.pytest_cache/
 /.vscode/
+.coverage
+htmlcov

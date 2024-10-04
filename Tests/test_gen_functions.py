@@ -1,4 +1,12 @@
-from src.Utils.general import create_matrix, distancia_euclidiana, norm_grade
+from pathlib import Path
+
+from src.Utils.general import (
+    create_matrix,
+    distancia_euclidiana,
+    load_excel_as_dict,
+    norm_grade,
+    same_name,
+)
 
 
 def test_create_matrix() -> None:
@@ -42,3 +50,30 @@ def test_distancia_euclidiana() -> None:
     tolerancia = 1e-5
     resultado = distancia_euclidiana(vetor_1, vetor_2)
     assert abs(resultado - esperado) < tolerancia  # noqa: S101
+
+
+def test_same_name() -> None:
+    """_summary_."""
+    a = "Levi Magny"
+    b = "Levi_Magny"
+    assert same_name(a, b)
+    c = "Levi Magny"
+    d = "-Levi_Magny"
+    assert not same_name(c, d)
+
+
+def test_load_excel_as_dict() -> None:
+    """_summary_."""
+    file_path = fr"{Path(__file__).parent}\auxfiles\aux_sheet.xlsx"
+    esperado = {
+        1: {
+            "ECOI01": {"Materia": "INTRODUÇÃO À ENGENHARIA DE COMPUTAÇÃO"},
+            "ECOI02": {"Materia": "LÓGICA DE PROGRAMAÇÃO"},
+        },
+        2: {
+            "COD03": {"Materia": "QUALQUER COISA 3"},
+            "TEST01": {"Materia": "MEU TESTE 1"},
+        },
+    }
+    resultado = load_excel_as_dict(file_path)
+    assert resultado == esperado

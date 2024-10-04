@@ -33,7 +33,7 @@ if __name__ == "__main__":
 
     for path in pdf_path:
         similarity, param, student, cols = create_profile_vectors(
-            path, data_base, competencias, pefil
+            path, data_base, competencias, pefil,
         )
         similarity_list.append(similarity)
         student_list.append(student)

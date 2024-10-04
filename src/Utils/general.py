@@ -1,7 +1,7 @@
 """_summary_."""  # noqa: CPY001
 
 from difflib import SequenceMatcher
-from typing import Dict, List, Tuple, Optional
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -51,10 +51,23 @@ def norm_grade(grade: float) -> float:
 
 
 def load_excel_as_dict(file_path: str) -> Dict:  # noqa: FA100
-    """_summary_.
+    """Retorna as informações de um arquivo excel em um dicionário.
 
-    :param file_path: _description_
-    :return: _description_
+    Essa funcao considera que a primeira coluna de cada planilha do arquivo excel é o
+    indice (código) de uma materia e a segunda é o seu nome. Ele procura em todas as
+    planilhas existentes (exceto a última).
+
+    :param file_path: Caminho para o arquivo excel.
+    :return: Um dicionário de dicionários no seguinte formato
+
+    >>> {
+    >>>     '1':{
+    >>>         'ECOI01': "INTRODUÇÃO À ENGENHARIA DE COMPUTAÇÃO",
+    >>>         'ECOI02': "LÓGICA DE PROGRAMAÇÃO",
+    >>>         ...
+    >>>     },
+    >>>     '2':{...}
+    >>> }
     """
     # Carregar todas as planilhas do arquivo Excel
     all_sheets_df = pd.read_excel(file_path, sheet_name=None)
