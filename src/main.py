@@ -150,7 +150,7 @@ def main() -> None:
         "mapeamento_curricular_sha256": sha256(WORKBOOK),
         "historicos": [{"aluno": n, "arquivo": Path(p).name, "sha256": sha256(p)}
                        for n, p in zip(alunos, pdf_path)],
-        "regras": {"aprovacao": "APR/APRN com media final 6-10 na mesma linha; ultima aprovacao",
+        "regras": {"aprovacao": "APR/APRN com media final 6-10 na mesma linha; reprovacoes anteriores descartadas",
                    "normalizacao": "eta=(x-6)/4", "linha_de_base": {"nota": 6.2, "eta": norm_grade(6.2)},
                    "gamma": "0.5 * soma das camadas", "registro_docente": "ultimo registro do par"},
         "perfis": args.perfis,

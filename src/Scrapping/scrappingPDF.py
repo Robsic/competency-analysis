@@ -11,7 +11,12 @@ COURSE = re.compile(r"[A-Z]+\d+(?:\.\d+)?")
 
 
 def passing_courses(text):
-    """Use final average and official status from the same academic record."""
+    """Use final average and official status from the same academic record.
+
+    A course can be taken again only after failed attempts, so a transcript holds at most one
+    passing record per course. Failed attempts are discarded and the passing record is kept; a
+    second passing record for the same course is reported as an inconsistent transcript.
+    """
     records = {}
     recognized = False
     previous = ""
@@ -31,7 +36,9 @@ def passing_courses(text):
                 if COURSE.fullmatch(code) and re.fullmatch(r"\d+(?:\.\d+)?", average):
                     grade = float(average)
                     period = tuple(map(int, term.groups()))
-                    if 6 <= grade <= 10 and (code not in records or period >= records[code][0]):
+                    if 6 <= grade <= 10:
+                        if code in records:
+                            raise ValueError(f"Course {code} has more than one passing record.")
                         instructor = previous if re.search(r"\(\d+\s*h\)", previous) else ""
                         records[code] = (period, instructor, grade)
         previous = line.strip()

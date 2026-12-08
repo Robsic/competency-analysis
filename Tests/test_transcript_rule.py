@@ -18,11 +18,13 @@ def test_pass_requires_status_and_grade_on_same_row():
 2020.1 ECO03 8.0 MATR
 2020.1 ECO04 -- APR
 2020.2 * ECO05 10 APR
-2019.1 ECO05 7.0 APR
+2019.1 ECO05 4.0 REP
 2020.2 ECO06 11.0 APR
 """)["Média"].to_dict()
     assert grades == {"ECO01": 6.0, "ECO05": 10.0}
     assert passing_courses("2020.1 ECO01 5.9 REP").empty
+    with pytest.raises(ValueError):  # a course is passed at most once
+        passing_courses("2019.1 ECO01 7.0 APR\n2020.1 ECO01 8.0 APR")
     assert [norm_grade(x) for x in (6, 8, 10)] == [0, 0.5, 1]
     assert norm_grade(6.2) == pytest.approx(0.05)
 
