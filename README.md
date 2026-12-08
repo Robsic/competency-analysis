@@ -4,7 +4,9 @@ This Python project combines instructors’ Bloom’s Revised Taxonomy classific
 
 ## Authors and citation
 
-Levi Medeiros Magny, Giovani Bernardes Vitor, Rodrigo Aparecido da S. Braga, Ana Carolina O. Santos, Jáder Felipe Silva Duarte, and Luiz F. Pugliese. *Robsic/competency-analysis* (2024). [Archived code revision 99f31c9f5e94](https://github.com/Robsic/competency-analysis/commit/99f31c9f5e94f067c3c78d36f31f104934a347e9).
+Levi Medeiros Magny, Giovani Bernardes Vitor, Rodrigo Aparecido da S. Braga, Ana Carolina O. Santos, Jáder Felipe Silva Duarte, and Luiz F. Pugliese. *Robsic/competency-analysis* (2024). [Archived code revision cc5a4d0afb43](https://github.com/Robsic/competency-analysis/commit/cc5a4d0afb43ad61cf0dfe47e7c10c55fc4ca646).
+
+The method of the revised manuscript is implemented from [commit 6e71049](https://github.com/Robsic/competency-analysis/commit/6e710491a15dea74b61f154cb51e26d4a2d2b206) onward. The archived revision cc5a4d0 documents the earlier implementation.
 
 Associated manuscript: *A Computational Approach to Constructing Competency Profiles in Engineering Using Bloom's Revised Taxonomy*.
 
@@ -74,4 +76,4 @@ python -m pytest Tests
 
 ## Relation to the archived revision
 
-The revision cited in the manuscript (commit 99f31c9) sampled the normalization range, imputed 0.12 for missing grades, could retain failing grades and used the first instructor record. This version implements the proposed method instead. Results from it are a new analysis and must be reported as such.
+The revision cited in the manuscript (commit cc5a4d0) sampled the normalization range, imputed 0.12 for missing grades, could retain failing grades and used the first instructor record. This version implements the proposed method instead. Results from it are a new analysis and must be reported as such.
