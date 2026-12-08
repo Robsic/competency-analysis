@@ -1,4 +1,5 @@
 import os
+
 from selenium import webdriver
 
 from selenium.webdriver.chrome.service import Service
@@ -9,7 +10,7 @@ from selenium.common.exceptions import NoSuchElementException
 service = Service()
 options = webdriver.ChromeOptions()
 options.add_experimental_option("prefs", {
-  "download.default_directory": r"D:\Faculdade\TCC\Formulário-Pasta\Scrapping\History",
+  "download.default_directory": os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "History")),
   "download.prompt_for_download": False,
   "download.directory_upgrade": True,
   "safebrowsing.enabled": True
@@ -29,6 +30,7 @@ driver.get(url_formulario)
 login_input = driver.find_element(By.NAME, 'user.login')
 senha_input = driver.find_element(By.NAME, 'user.senha')
 
+# Credenciais lidas do ambiente; nunca gravar no código.
 login_input.send_keys(os.environ["SIGAA_USER"])
 senha_input.send_keys(os.environ["SIGAA_PASSWORD"])
 

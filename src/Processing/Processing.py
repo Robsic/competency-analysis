@@ -3,8 +3,8 @@
 :return: _description_
 """  # noqa: N999
 
-from enum import StrEnum
-from typing import Dict, LiteralString, Tuple
+from enum import Enum
+from typing import Dict, Tuple
 
 import pandas as pd
 
@@ -16,11 +16,14 @@ from Scrapping import scrappingPDF
 from Utils.general import DISCIPLINES, get_subject_by_semester, norm_grade
 
 
-class Profile(StrEnum):
+class Profile(str, Enum):
     """AI is creating summary for Profile.
 
     :param StrEnum: [description]
     """
+
+    def __str__(self):
+        return self.value
 
     HARDWARE = "HARDWARE"
     SOFTWARE = "SOFTWARE"
@@ -41,80 +44,56 @@ def get_data_from_stuprofile() -> Tuple[pd.DataFrame, Dict]:  # noqa: FA100
     # competencias = get_competences_from_json(jwt_token)  # noqa: ERA001
     competencias = get_competences_from_json()
 
-    # Preparar lista para o DataFrame
+    materias = {m["id"]: m["codigo"].split(".")[0] for m in data["materias"]}
+    docentes = {d["id"]: d["nome"] for d in data["docentes"]}
+
+    # One row per stored instructor record, keeping the export order ("ordem").
+    # The export lists records in storage order, so the last record of a
+    # course-competency pair is the one submitted last (Section 4.2).
     rows = []
-
-    # Iterar sobre as entradas de "blooms"
-    for bloom in data["blooms"]:
-        materia_id = bloom["materia"]
-        docente_id = bloom["docente"]
-        i_index = bloom["i_index"]
-        j_index = bloom["j_index"]
-        competencia = bloom["competencia"]
-
-        # Encontrar o código da disciplina correspondente
-        codigo_disciplina = None
-        for materia in data["materias"]:
-            if materia["id"] == materia_id:
-                codigo_disciplina = materia["codigo"].split(".")[0]
-                break
-        # Encontrar o Nome do docente
-        nome_docente = ""
-        for docente in data["docentes"]:
-            if docente["id"] == docente_id:
-                nome_docente = docente["nome"]
-
-        # Adicionar a linha à lista
+    unmatched = 0
+    for ordem, bloom in enumerate(data["blooms"]):
+        codigo = materias.get(bloom["materia"])
+        if codigo is None:
+            unmatched += 1
+            continue
         rows.append(
             {
-                "Codigo da Disciplina": codigo_disciplina,
-                "Docente": nome_docente,
-                "i_index": i_index,
-                "j_index": j_index,
-                "competencia": competencia,
+                "Codigo da Disciplina": codigo,
+                "competencia": bloom["competencia"],
+                "Docente": docentes.get(bloom["docente"], ""),
+                "i_index": int(bloom["i_index"]),
+                "j_index": int(bloom["j_index"]),
+                "ordem": ordem,
             },
         )
+    if unmatched:
+        print(f"Aviso: {unmatched} registro(s) docente(s) sem disciplina correspondente foram ignorados.")
 
-    # Criar DataFrame
-    row_df = pd.DataFrame(rows)
-    row_df = row_df.set_index(["Codigo da Disciplina", "competencia"])
-    row_df2 = row_df.sort_index()
+    # Stable sort: within a pair, records stay in storage order, so .iloc[-1] is the last one.
+    row_df = pd.DataFrame(rows).sort_values(
+        ["Codigo da Disciplina", "competencia", "ordem"], kind="stable",
+    )
+    row_df2 = row_df.set_index(["Codigo da Disciplina", "competencia"])
 
-    # Exibir o DataFrame
     return row_df2, competencias  # noqa: DOC201
 
 
-def get_grades_by_semester(pdf_path: LiteralString) -> Dict:  # noqa: FA100
-    """_summary_.
+def last_instructor_records(data_base: pd.DataFrame) -> pd.DataFrame:
+    """Keep only the last stored record of each course-competency pair."""
+    return data_base.groupby(level=[0, 1], sort=True).tail(1)
 
-    :param pdf_path: _description_
-    :return: _description_
-    """
-    history_grades = scrappingPDF.get_data_from_history_file(pdf_path, False)  # noqa: FBT003
-    subject_by_semester = get_subject_by_semester()
 
-    # regex = r"MSc\.|Dr[a]*\.|\(\d+h\)"  # noqa: ERA001
-    all_semesters_data = []
-
-    for i in range(1, 10):
-        new_semester_dict = subject_by_semester[i]
-        # para cada materia
-        for key in new_semester_dict:
-            # Recupera a nota
-            if key in history_grades.index:
-                # Recupera o docente
-                # single_name = history_grades.loc[key]['Docente'].split(',')[0]
-                # docente = re.sub(regex, "", single_name).strip()
-                # new_semester_dict[key]['Docente'] = docente
-
-                # Recupera o Nota
-                nota = float(history_grades.loc[key]["Média"])
-                nota = norm_grade(nota)
-                new_semester_dict[key]["Nota"] = nota
-
-                all_semesters_data.append(new_semester_dict)
-
-    return subject_by_semester  # noqa: DOC201
+def get_grades_by_semester(pdf_path: str) -> Dict:
+    """Restrict each curriculum semester to courses with a recorded pass."""
+    grades = scrappingPDF.get_data_from_history_file(pdf_path)["Média"].to_dict()
+    semesters = get_subject_by_semester()
+    for semester, courses in semesters.items():
+        semesters[semester] = {
+            code: {**course, "Nota": norm_grade(grades[code])}
+            for code, course in courses.items() if code in grades
+        }
+    return semesters
 
 
 def get_ideal_grades_by_semester(default_grade: float = 1.0) -> Dict:  # noqa: FA100

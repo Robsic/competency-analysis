@@ -16,7 +16,7 @@ import pandas as pd
 import plotly
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.missing_ipywidgets import FigureWidget
+from plotly.graph_objects import Figure
 from plotly.subplots import make_subplots
 
 # -----------------------------------------------------------------------------
@@ -27,7 +27,7 @@ from plotly.subplots import make_subplots
 @overload
 def spider_plot(
     columns: List[str], names: str, values: List[float], show: bool = False
-) -> FigureWidget:
+) -> Figure:
     """Does spider plot.
 
     Args:
@@ -46,7 +46,7 @@ def spider_plot(
 
     Returns:
     -------
-    FigureWidget
+    Figure
         A figure plotly object (only access by ipykernel)
 
     Todo:
@@ -60,7 +60,7 @@ def spider_plot(
 @overload
 def spider_plot(  # noqa: D417, D418
     columns: List[str], names: List[str], values: List[List[float]], show: bool = False,  # noqa: FA100, FBT001, FBT002
-) -> FigureWidget:
+) -> Figure:
     """Does spider plot.
 
     Args:
@@ -79,7 +79,7 @@ def spider_plot(  # noqa: D417, D418
 
     Returns:
     -------
-    FigureWidget
+    Figure
         A figure plotly object (only access by ipykernel)
 
     Todo:
@@ -96,7 +96,7 @@ def spider_plot(
     values: Union[List[List[float]], List[float]],  # noqa: FA100
     show: bool = False,  # noqa: FBT001, FBT002
     file_name: Optional[str] = None,  # noqa: FA100
-) -> FigureWidget:
+) -> Figure:
     """
     Does spider plot.
 
@@ -116,7 +116,7 @@ def spider_plot(
 
     Returns
     -------
-    FigureWidget
+    Figure
         A figure plotly object (only access by ipykernel)
 
     Todo
@@ -126,7 +126,7 @@ def spider_plot(
     logger.debug("Starting a new spyder/radial plot")
 
     # creating a new figure
-    fig: FigureWidget = plotly.graph_objects.Figure()  # type: ignore
+    fig: Figure = plotly.graph_objects.Figure()  # type: ignore
 
     isGrouped: bool = (type(names) is list) and (type(values[0]) is list)
     if not isGrouped:
@@ -146,7 +146,7 @@ def spider_plot(
 
         fig.update_traces(texttemplate="%{text:.2f}")
         fig.update_layout(
-            barmode="group", uniformtext_minsize=1, uniformtext_mode="show", width=1000
+            go.Layout(barmode="group", width=1000, uniformtext=dict(minsize=1, mode="show"), skip_invalid=True)
         )
 
     # show this object
@@ -163,7 +163,7 @@ def spider_plot(
 @overload
 def bar_plot(
     columns: List[str], names: str, values: List[float], show: bool = False
-) -> FigureWidget:
+) -> Figure:
     """
     Does a bar plot.
 
@@ -187,7 +187,7 @@ def bar_plot(
 @overload
 def bar_plot(
     columns: List[str], names: List[str], values: List[List[float]], show: bool = False
-) -> FigureWidget:
+) -> Figure:
     """
     Does a grouped bar plot.
 
@@ -214,7 +214,7 @@ def bar_plot(
     values: Union[List[List[float]], List[float]],
     show: bool = False,
     file_name: str = None,
-) -> FigureWidget:
+) -> Figure:
     """
     Does a grouped bar plot.
 
@@ -233,7 +233,7 @@ def bar_plot(
         If settled, will show the generated image before return it.
     """
 
-    data: List[FigureWidget] = []
+    data: List[Figure] = []
     isGrouped: bool = (type(names) is list) and (type(values[0]) is list)
 
     if not isGrouped:
@@ -251,7 +251,7 @@ def bar_plot(
     if isGrouped:
         fig.update_traces(texttemplate="%{text:.2f}", textposition="auto")
         fig.update_layout(
-            barmode="group", uniformtext_minsize=1, uniformtext_mode="show", width=1500
+            go.Layout(barmode="group", width=1500, uniformtext=dict(minsize=1, mode="show"), skip_invalid=True)
         )
     if show:
         fig.show()
@@ -276,7 +276,7 @@ def parallel_plot(
     color_scale: List[str] = px.colors.diverging.Tealrose,
     width: int = 1200,
     height: int = 620,
-) -> FigureWidget:
+) -> Figure:
     """
     Realize a parallel plot. A parallel plot is a plot similar to line plt.
     Check it out the `parallel plot`_ documentation.
@@ -307,7 +307,7 @@ def parallel_plot(
     # cria um novo dataframe usando somente o range estipulado
     _d = df[cols[s:e]]
 
-    fig: FigureWidget = px.parallel_coordinates(
+    fig: Figure = px.parallel_coordinates(
         _d,
         color=column_color,
         width=width,
@@ -325,7 +325,7 @@ def parallel_plot(
 
 def pie_plot(
     df: pd.DataFrame, col: str, threshold: float = 0.08, show: bool = False
-) -> FigureWidget:
+) -> Figure:
     """
     Generates a pie plot for a given dataframe.
 
@@ -372,7 +372,7 @@ def pie_plot(
     return fig
 
 
-def all_competencies(df: pd.DataFrame, show: bool = False) -> FigureWidget:
+def all_competencies(df: pd.DataFrame, show: bool = False) -> Figure:
     """
     Does a plot for all competencies (columns) in a given df.
 
@@ -387,7 +387,7 @@ def all_competencies(df: pd.DataFrame, show: bool = False) -> FigureWidget:
         The generated plot
     """
     # generate subplots
-    fig: FigureWidget = make_subplots(rows=df.shape[1], cols=1)  # type: ignore
+    fig: Figure = make_subplots(rows=df.shape[1], cols=1)  # type: ignore
 
     # add traces
     for i, competencia in enumerate(df.columns):

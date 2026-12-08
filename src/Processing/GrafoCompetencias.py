@@ -4,7 +4,11 @@ import numpy as np
 import pandas as pd
 
 from Processing.Processing import Profile
-from Utils.general import DISCIPLINES, create_matrix, salva_maior_indice
+from Utils.general import DISCIPLINES, create_matrix
+
+# Eq. 8: gamma_j = (1/2) * sum_p A_jp. The factor cancels when every vector of a comparison
+# is divided by the largest component of its reference vector (Section 4.3).
+GAMMA_FACTOR = 0.5
 
 
 class GrafoCompetencias:
@@ -25,6 +29,9 @@ class GrafoCompetencias:
         :param profile: _description_, defaults to None
         """
         self.estrutura_info = {"acumulado": [], "disciplinas": []}
+        self.codigos: list[list[str]] = []
+        self.celulas: list[list[tuple]] = []
+        self.soma_semestres: list[float] = []
         self.maior_acumulado: int = -1
         self.maior_indice: tuple = (0, 0)
         self.estrutura_notas: list[np.ndarray] = []
@@ -48,37 +55,38 @@ class GrafoCompetencias:
         for key in self.grades:
             notas_semestre = []
             acumulado_blooms = []
+            codigos_semestre = []
+            celulas_semestre = []
             for code in self.grades[key]:
+                if pd.isna(self.grades[key][code].get("Nota")):
+                    continue
                 if (not self.profile or code in DISCIPLINES[self.profile]) and (
                     code,
                     compt,
                 ) in self.data_base.index:
-                    # Chama a função que calcula a matriz integral
-                    i_index = self.data_base.loc[code, compt]["i_index"]
-                    j_index = self.data_base.loc[code, compt]["j_index"]
-                    _, acm = create_matrix((i_index.iloc[0], j_index.iloc[0]))
+                    # Last stored instructor record of the pair (Section 4.2)
+                    record = self.data_base.loc[[(code, compt)]].iloc[-1]
+                    i_index, j_index = record["i_index"], record["j_index"]
+                    _, acm = create_matrix((i_index, j_index))
 
                     # persiste os acumulados e verifica o maior acumulado
                     acumulado_blooms.append(acm)
                     if acm > self.maior_acumulado:
                         self.maior_acumulado = acm
-                        self.maior_indice = (i_index.iloc[0], j_index.iloc[0], compt)
+                        self.maior_indice = (i_index, j_index, compt)
 
-                    if "Nota" not in self.grades[key][code]:
-                        self.grades[key][code]["Nota"] = 0.12
                     notas_semestre.append(self.grades[key][code]["Nota"])
+                    codigos_semestre.append(code)
+                    celulas_semestre.append((int(i_index), int(j_index)))
                     self.estrutura_info["disciplinas"].append(
                         self.grades[key][code]["Disciplina"]
                     )
+            # Empty semesters are skipped: the graph has only nonempty layers.
             if len(notas_semestre):
-                self.estrutura_notas.append(np.asarray(notas_semestre))
+                self.estrutura_notas.append(np.asarray(notas_semestre, dtype=float))
                 self.estrutura_info["acumulado"].append(acumulado_blooms)
-
-        if self.maior_acumulado != -1:
-            salva_maior_indice(self.maior_acumulado, self.maior_indice)
-        # print(self.estrutura_notas)
-        # print(self.estrutura_info['acumulado'])
-        # print(self.estrutura_info['disciplinas'])
+                self.codigos.append(codigos_semestre)
+                self.celulas.append(celulas_semestre)
 
     def calcula_valor_final(self) -> float:
         """_summary_.
@@ -117,11 +125,22 @@ class GrafoCompetencias:
 
         :return: _description_
         """
-        soma_total = 0.0
-        for a in self.estrutura_notas:
-            soma_total += a.sum()
+        # Eq. 7: A_jp is the sum of the propagated values in the p-th nonempty semester.
+        self.soma_semestres = [float(a.sum()) for a in self.estrutura_notas]
+        # Eq. 8: gamma_j = (1/2) * sum_p A_jp.
+        return GAMMA_FACTOR * sum(self.soma_semestres)  # noqa: DOC201
 
-        return soma_total / len(self.estrutura_info)  # noqa: DOC201
+    def rastro(self) -> list:
+        """Rows (semester layer, course, cell, b, propagated value y) after calcula_valor_final."""
+        linhas = []
+        for camada, (codigos, celulas, acumulados, valores) in enumerate(
+            zip(self.codigos, self.celulas, self.estrutura_info["acumulado"], self.estrutura_notas),
+            start=1,
+        ):
+            for codigo, celula, b, y in zip(codigos, celulas, acumulados, valores):
+                linhas.append({"camada": camada, "disciplina": codigo, "celula": celula,
+                               "b": b, "b_max": self.maior_acumulado, "y": float(y)})
+        return linhas
 
     def gera_imagem_grafo(self) -> None:
         """Idealmente consegue imprimir a estrutura do grafo."""

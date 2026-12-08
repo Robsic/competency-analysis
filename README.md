@@ -8,11 +8,11 @@ Levi Medeiros Magny, Giovani Bernardes Vitor, Rodrigo Aparecido da S. Braga, Ana
 
 Associated manuscript: *A Computational Approach to Constructing Competency Profiles in Engineering Using Bloom's Revised Taxonomy*.
 
-This repository contains the processing code. The instructor questionnaire and its backend are maintained separately. [Data collection interface source](https://github.com/Levi-Magny/Analise-Competencias) · [API source](https://github.com/Levi-Magny/Analise-Competencias-API)
+This repository contains the processing code. The instructor questionnaire and its backend are maintained separately. [Data collection interface source](https://github.com/Levi-Magny/Analise-Competencias/tree/ec0be36d40ef1a7977dd2bbbe1b558612643540d) · [API source](https://github.com/Levi-Magny/Analise-Competencias-API/tree/b17023647df1843b1198c48e9be86b8547549ae4)
 
 ## Installation
 
-Use Python 3.11 and a Java runtime available on the system path for PDF extraction with tabula-py. Run the commands from the repository root. The following example uses a POSIX shell.
+Use Python 3.11 and Poppler with the `pdftotext` executable on the system path for SIGAA transcript extraction. Run the commands from the repository root. The following example uses a POSIX shell.
 
 ```bash
 git clone https://github.com/Robsic/competency-analysis.git
@@ -20,27 +20,49 @@ cd competency-analysis
 python3.11 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-java -version
+pdftotext -v
 ```
 
 In Windows PowerShell, use `py -3.11 -m venv .venv` and activate with `.\.venv\Scripts\Activate.ps1`.
 
 ## Prepare the inputs
 
-1. Place a local instructor export in `src/Data/all_data.json`. The processing code reads the collections `blooms`, `materias`, `docentes` and `competencias`. The default execution reads this file even though the startup message mentions an API.
-2. Place compatible student transcript PDFs in `src/History/`. The extractor expects the academic system’s table layout. Set the `pdf_path` list in `src/main.py` to the actual files. For a portable path, use an entry such as `str(current_path / "History" / "student_1.pdf")`.
-3. The curriculum workbook is included at `src/Utils/Mapeamento-Disciplinas.xlsx`. In the archived revision, `get_subject_by_semester()` in `src/Utils/general.py` uses an absolute Windows path. Add `from pathlib import Path` and set its local `file_path` to `Path(__file__).with_name("Mapeamento-Disciplinas.xlsx")` to read the bundled workbook.
-4. Create `src/Img/` for the output charts. The instructor export and student transcripts are separate inputs and are absent from the code archive.
+1. Place a local instructor export in `src/Data/all_data.json`. The processing code reads the collections `blooms`, `materias`, `docentes` and `competencias`. The default execution reads this file locally.
+2. Place compatible student transcript PDFs in `src/History/`. The extractor expects the academic system’s table layout. Without arguments, `src/main.py` reads every PDF in that folder in alphabetical order; pass the paths on the command line to fix the order of Students 1, 2, …
+3. The curriculum workbook is read from `src/Utils/Mapeamento-Disciplinas.xlsx`. The program creates the output directories. Student transcripts and the instructor export are separate inputs.
+
+## Method implemented (manuscript V4)
+
+The code follows Sections 4.2–4.5 of the revised manuscript.
+
+- **Passing grades.** The reader takes the final average and official status from the same SIGAA course row. It accepts APR and APRN with a numeric final average from 6 through 10 inclusive. Failed attempts, enrolments, withdrawals, missing averages and rows without a course identifier are excluded. For repeated passes of a course, the latest academic term is used. A course without a recorded pass contributes no node, Bloom weight or substitute grade.
+- **Normalization (Eq. 1).** `eta = (grade - 6) / 4`, deterministic. A grade of 6 is an observed node with value zero. The baseline student receives 6.2 (`eta = 0.05`) in every course of the full graph.
+- **Instructor records.** Records keep their export order; for a course–competency pair the last stored record supplies the BRT cell.
+- **Propagation (Eqs. 3–6).** Nonempty semesters are the layers; edge weights are `1/(m·n)`; the cell weight `b` scales only the value propagated from the previous layer, divided by `b_max`, the largest `b` in the selected graph.
+- **Indicator (Eqs. 7–8).** `A_jp` is the sum of the propagated values of a layer and `gamma_j = 0.5 · Σ_p A_jp` (`GAMMA_FACTOR`). The factor cancels in the normalization.
+- **Similarity (Eqs. 9–10).** Every vector of a comparison is divided by the largest component of its reference. `phi = 1 − d / MAX`, where `MAX` is the distance between the reference and the baseline. Hardware and Software restrict the reference and the student graph to their course lists; the baseline uses the full graph. Distances use the full vectors; axes are filtered only for charts.
+- **Cumulative classification (Table 4, Fig. 8).** `src/Processing/Classification.py`. The ceiling of a competency is the highest cell reported by the responding instructors. Cells of equal weight `1 + i + j` are tied and enter together; the classification is the union of the reached group and all preceding groups; the upper boundary belongs to the band; zero is the scale floor; a missing score is undetermined; thresholds are applied before rounding. A verb that labels two cells (Determine) is listed once per cell.
+
+### Ceiling ties
+
+When two different cells share the largest region weight (for example Use (3, 2) and Integrate (2, 3), both 42), the ceiling is the cell in the highest cognitive process category indicated by the instructors, because the lower categories are contained in it under the cumulative rule (manuscript Section 4.3). Every such tie is reported in `classificacao_cumulativa.csv` and `execucao.json`.
 
 ## Run the analysis
 
-Set `pefil` in `src/main.py` to `Profile.IDEAL`, `Profile.HARDWARE` or `Profile.SOFTWARE`. The default is Ideal. Run once for each desired reference profile.
-
 ```bash
-python src/main.py
+python src/main.py                                  # every PDF in src/History, all profiles
+python src/main.py src/History/a.pdf src/History/b.pdf   # explicit order: Student 1, 2, ...
+python src/main.py --perfis IDEAL                   # selected profiles
 ```
 
-The program prints similarities in transcript-list order and writes the radar chart to `src/Img/TESTE__Alunos_Ideal.html` and the bar chart to `src/Img/TESTE_bar_Alunos_Ideal.html`. The archived script prints “Similaridade Aluno 1” on every iteration and uses the same output filenames for all profiles. Save the charts under profile-specific names before the next run to preserve each result.
+One run computes the Ideal, Hardware and Software comparisons and writes, in `src/Output/`:
+
+- `similaridade.csv`: `d`, `MAX` and `phi` in full precision for each student and profile;
+- `vetores.csv`: raw and normalized student, reference and baseline vectors, and the reference scale;
+- `classificacao_cumulativa.csv`: ceiling, `W_R`, score, band, margin to the boundary, tied group reached and cumulative set for every student–competency pair (Ideal scale);
+- `execucao.json`: SHA-256 of the instructor export, workbook and transcripts, software versions, rules and ceiling ties.
+
+Charts are written to `src/Img/radar_<PROFILE>.html` and `src/Img/barras_<PROFILE>.html`. Tables and charts come from the same run. Outputs contain participant data and are ignored by git.
 
 ## Tests
 
@@ -48,10 +70,8 @@ The program prints similarities in transcript-list order and writes the radar ch
 python -m pytest Tests
 ```
 
-The tests cover Bloom matrix weights, grade normalization, Euclidean distance, name matching and curriculum workbook loading. On Linux and macOS, the workbook test in `Tests/test_gen_functions.py` uses a Windows path separator. Set its local `file_path` to `Path(__file__).parent / "auxfiles" / "aux_sheet.xlsx"` to load the bundled fixture.
+`Tests/test_metodologia_v4.py` reproduces the worked example of Section 4.5 (sum 3.523, `gamma` 1.762, normalized score 0.493, `phi` 0.467) and checks the cumulative rule: Table 4, band boundaries, ties, the scale floor, missing scores, repeated verbs, the last instructor record and ceiling ties. The other tests cover the transcript rule, Bloom matrix weights, normalization, Euclidean distance, name matching and workbook loading.
 
-## Interpreting a run
+## Relation to the archived revision
 
-The similarity in `src/Processing/ProfileFactor.py` is one minus the ratio of two Euclidean distances. The numerator compares the student with the selected reference. The denominator compares the baseline student with that reference. The code computes these distances before filtering axes for display. Grade normalization samples 30 random values, so results may vary between runs.
-
-The archived revision documents the implementation examined for the manuscript. The full-precision vectors and baseline distances used for Table 6 have not been recovered. Reproducing that table would require the matching inputs and normalization values from the original run.
+The revision cited in the manuscript (commit 99f31c9) sampled the normalization range, imputed 0.12 for missing grades, could retain failing grades and used the first instructor record. This version implements the proposed method instead. Results from it are a new analysis and must be reported as such.

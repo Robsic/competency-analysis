@@ -64,7 +64,7 @@ def test_same_name() -> None:
 
 def test_load_excel_as_dict() -> None:
     """_summary_."""
-    file_path = fr"{Path(__file__).parent}\auxfiles\aux_sheet.xlsx"
+    file_path = Path(__file__).parent / "auxfiles" / "aux_sheet.xlsx"
     esperado = {
         1: {
             "ECOI01": {"Materia": "INTRODUÇÃO À ENGENHARIA DE COMPUTAÇÃO"},

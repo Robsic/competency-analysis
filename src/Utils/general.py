@@ -1,5 +1,6 @@
 """_summary_."""  # noqa: CPY001
 
+from pathlib import Path
 from difflib import SequenceMatcher
 from typing import Dict, List, Optional, Tuple
 
@@ -40,14 +41,11 @@ def salva_maior_indice(acumulado: int, posicao: Tuple[int, int, int]) -> None:  
 
 
 def norm_grade(grade: float) -> float:
-    """_summary_.
+    """Scale a recorded passing grade using the fixed institutional limits."""
+    if not 6 <= grade <= 10:
+        raise ValueError("A passing grade must be between 6 and 10.")
+    return (grade - 6) / 4
 
-    :param grade: _description_
-    :return: _description_
-    """
-    grade_array = np.random.uniform(6.0, 10.0, 30)
-    grade_array = np.append(grade_array, grade)
-    return (grade - grade_array.min()) / (grade_array.max() - grade_array.min())  # noqa: DOC201
 
 
 def load_excel_as_dict(file_path: str) -> Dict:  # noqa: FA100
@@ -99,8 +97,7 @@ def get_subject_by_semester(semester: Optional[int] = None) -> Dict:  # noqa: FA
     :returns: Um dicionário indexado por um inteiro [1 a 9], cujos valores são
         dicionários indexados por códigos de matérias [ex: ECOI02]
     """
-    # Exemplo de uso
-    file_path = r"D:\Faculdade\TCC\Código-OFC\competency-analysis\src\Utils\Mapeamento-Disciplinas.xlsx"
+    file_path = Path(__file__).with_name("Mapeamento-Disciplinas.xlsx")
     sheets_dict = load_excel_as_dict(file_path)
     if semester:
         return sheets_dict[semester]

@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import AnyStr, Dict, List, Tuple
 
 import pandas as pd
@@ -93,43 +94,80 @@ def process_columns_and_params_vectors(  # noqa: ANN201
     return cols, median_results, param_results  # noqa: DOC201
 
 
+@dataclass
+class Comparison:
+    """Full-precision result of one student-reference comparison (Eqs. 9-10)."""
+
+    profile: str
+    columns: List[str]
+    competency_ids: List[int]
+    student_raw: List[float]
+    reference_raw: List[float]
+    baseline_raw: List[float]
+    scale: float  # largest component of the reference vector
+    student: List[float]
+    reference: List[float]
+    baseline: List[float]
+    d: float  # distance student-reference
+    MAX: float  # distance baseline-reference
+    phi: float  # 1 - d / MAX
+
+
+_REFERENCE_CACHE: Dict = {}
+
+
+def reference_and_baseline(data_base: pd.DataFrame, compts: List, profile: Profile):
+    """Reference vector of ``profile`` and baseline vector (6.2 in every course of the full graph).
+
+    The result depends only on the instructor records and the profile, so it is computed once.
+    """
+    key = (id(data_base), profile)
+    if key not in _REFERENCE_CACHE:
+        _REFERENCE_CACHE[key] = process_columns_and_params_vectors(data_base, compts, profile)
+    return _REFERENCE_CACHE[key]
+
+
+def compare_student(
+    pdf_path: str, data_base: pd.DataFrame, compts: List, profile: Profile,
+) -> Comparison:
+    """Compare one transcript with one reference profile.
+
+    The student graph keeps only passed courses (and, for Hardware/Software, the courses in the
+    profile list). Every vector is divided by the largest component of the reference vector;
+    MAX is the distance between the reference and the baseline student on that scale.
+    """
+    grades_by_semester = get_grades_by_semester(pdf_path)
+    cols, results = get_profile_vector(
+        compts, data_base, grades_by_semester,
+        profile=profile if profile != Profile.IDEAL else None,
+    )
+    _, median_results, param_results = reference_and_baseline(data_base, compts, profile)
+
+    scale = max(param_results)
+    if scale <= 0:
+        raise ValueError(f"Reference profile {profile} has no positive component.")
+    student = [x / scale for x in results]
+    reference = [x / scale for x in param_results]
+    baseline = [x / scale for x in median_results]
+    d = float(distancia_euclidiana(student, reference))
+    max_d = float(distancia_euclidiana(baseline, reference))
+    return Comparison(
+        profile=str(profile), columns=cols, competency_ids=[c["id"] for c in compts],
+        student_raw=list(map(float, results)), reference_raw=list(map(float, param_results)),
+        baseline_raw=list(map(float, median_results)), scale=float(scale),
+        student=student, reference=reference, baseline=baseline,
+        d=d, MAX=max_d, phi=1 - d / max_d,
+    )
+
+
 def create_profile_vectors(
     pdf_path: str, data_base: pd.DataFrame,
     compts: Dict, profile: Profile,  # noqa: FA100
 ) -> Tuple[float, List, List, List]:  # noqa: FA100
-    """_summary_.
+    """Backward-compatible wrapper: similarity and the vectors filtered for plotting.
 
-    :param pdf_path: path to the pdf containing the student academic history
-    :param data_base: _description_
-    :param compts: _description_
-    :param profile: _description_
-    :return: _description_
+    Distances are computed on the full vectors before the axes are filtered for display.
     """
-    grades_by_semester = get_grades_by_semester(pdf_path)
-    _, results = get_profile_vector(
-        compts,
-        data_base,
-        grades_by_semester,
-        profile=profile if profile != Profile.IDEAL else None,
-    )
-
-    cols, median_results, param_results = process_columns_and_params_vectors(
-        data_base, compts, profile,
-    )
-
-    # Normaliza as Notas
-    maior = max(param_results)
-    norm_results = [x / maior for x in results]
-    norm_param_results = [x / maior for x in param_results]
-    norm_median_results = [x / maior for x in median_results]
-
-    # Calcula a similaridade com o original
-    median_euclidean = distancia_euclidiana(norm_median_results, norm_param_results)
-    student_euclidean = distancia_euclidiana(norm_results, norm_param_results)
-    norm_similarity = 1 - student_euclidean / median_euclidean
-
-    param, student, cols = filter_valid_competences(
-        norm_param_results, norm_results, cols,
-    )
-
-    return norm_similarity, param, student, cols  # noqa: DOC201
+    c = compare_student(pdf_path, data_base, compts, profile)
+    param, student, cols = filter_valid_competences(c.reference, c.student, c.columns)
+    return c.phi, param, student, cols  # noqa: DOC201

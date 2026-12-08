@@ -1,59 +1,54 @@
-from typing import AnyStr
+"""Read completed SIGAA course records using Poppler's layout-preserving output."""
+
+import re
+import subprocess
 
 import pandas as pd
-import tabula
 
 
-def get_data_from_history_file(
-    pdf_path: AnyStr, save_csv: bool = False,
-    ) -> pd.DataFrame:
-    """_summary_.
+PERIOD = re.compile(r"(\d{4})[./](\d+)")
+COURSE = re.compile(r"[A-Z]+\d+(?:\.\d+)?")
 
-    :param pdf_path: _description_
-    :param save_csv: _description_, defaults to False
-    :return: _description_
-    """
-    # Extract tables from the PDF file
-    tables = tabula.read_pdf(
-        pdf_path, pages=[1, 2, 3, 4, 5], stream=True,
-        multiple_tables=True, encoding="latin-1",
+
+def passing_courses(text):
+    """Use final average and official status from the same academic record."""
+    records = {}
+    recognized = False
+    previous = ""
+    for line in text.splitlines():
+        fields = line.split()
+        if not fields:
+            previous = ""
+            continue
+        term = PERIOD.fullmatch(fields[0])
+        if term and len(fields) >= 4:
+            recognized = True
+            if fields[-1] in {"APR", "APRN"}:
+                # SIGAA may place a curriculum marker before the course code.
+                code_index = 2 if fields[1] in {"*", "@", "#"} else 1
+                code = fields[code_index]
+                average = fields[-2].replace(",", ".")
+                if COURSE.fullmatch(code) and re.fullmatch(r"\d+(?:\.\d+)?", average):
+                    grade = float(average)
+                    period = tuple(map(int, term.groups()))
+                    if 6 <= grade <= 10 and (code not in records or period >= records[code][0]):
+                        instructor = previous if re.search(r"\(\d+\s*h\)", previous) else ""
+                        records[code] = (period, instructor, grade)
+        previous = line.strip()
+
+    if not recognized:
+        raise ValueError("No SIGAA transcript rows found. Check the PDF text layout.")
+    rows = [(code, teacher, grade) for code, (_, teacher, grade) in records.items()]
+    return pd.DataFrame(rows, columns=["Componente Curricular", "Docente", "Média"]).set_index(
+        "Componente Curricular"
     )
 
-    filtered_table = []
-    # Exibir o DataFrame final
-    try:
-        for data in tables:
-            # Limpeza e estruturação dos dados
-            # Preencher valores NaN com o valor anterior não nulo para compor disciplinas completas
-            data["Unnamed: 1"] = data["Unnamed: 1"].ffill()
-            data["Unnamed: 0"] = data["Unnamed: 0"].ffill()
-            data["Unnamed: 2"] = data["Unnamed: 2"].ffill()
-            data["Unnamed: 6"] = data["Unnamed: 6"].ffill()
-            data["Nota"] = data["Nota"].ffill()
-            data["Unnamed: 5"] = data["Unnamed: 5"].ffill()
 
-            # Filtrar apenas as linhas que contêm os dados necessários
-            disciplinas = data[(data["Ano/Período"].notna()) & (data["Unnamed: 1"].notna()) & (data["Nota"].notna())]
-
-            # Selecionar e renomear as colunas desejadas
-            filtro = disciplinas["Unnamed: 5"].astype(str).str.match(r"^[\d]{1}\.[\d]{1}$|^[-]*$")
-            # print(filtro.sum() > filtro.shape[0] - filtro.sum(), "\n")
-            if (filtro.sum() > (filtro.shape[0] - filtro.sum())):
-                disciplinas = disciplinas[["Unnamed: 0", "Unnamed: 1", "Unnamed: 5"]]
-            else:
-                disciplinas = disciplinas[["Unnamed: 1", "Unnamed: 2", "Unnamed: 6"]]
-
-            disciplinas.columns = ["Componente Curricular", "Docente", "Média"]
-
-            condition = disciplinas["Média"].str.contains(r"^[6-9|0-1]{1,2}+\.[\d]{1}$")
-            disciplinas_aprovadas = disciplinas[condition]
-            filtered_table.append(disciplinas_aprovadas)
-    except Exception as e:
-        print("erro: ", e.args)
-
-    result_df = pd.concat(filtered_table)
-    result_df.set_index("Componente Curricular", inplace=True)
-
-    if (save_csv):
-        result_df.to_csv("disciplinas_concatenadas.csv", encoding="utf-8")
-    return result_df  # noqa: DOC201
+def get_data_from_history_file(pdf_path, save_csv=False):
+    text = subprocess.check_output(
+        ["pdftotext", "-layout", "-enc", "UTF-8", str(pdf_path), "-"], encoding="utf-8"
+    )
+    result = passing_courses(text)
+    if save_csv:
+        result.to_csv("disciplinas_concatenadas.csv", encoding="utf-8")
+    return result

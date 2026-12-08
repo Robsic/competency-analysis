@@ -4,10 +4,6 @@ from pathlib import Path
 from typing import Dict
 
 import requests
-from dotenv import load_dotenv
-
-# Carregar variáveis de ambiente do arquivo .env
-load_dotenv()
 
 
 def get_jwt_token() -> str:
@@ -16,6 +12,9 @@ def get_jwt_token() -> str:
     :raises Exception: Authentication error
     :return: A python object containing the access token.
     """
+    from dotenv import load_dotenv
+
+    load_dotenv()
     user = os.getenv("APIUSER")
     password = os.getenv("PASSWORD")
 
